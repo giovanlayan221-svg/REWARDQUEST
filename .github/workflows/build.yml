@@ -16,7 +16,6 @@ on:
           - release
 
 jobs:
-  # ------------------------------------------------------------------
   keystore:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.aksi == 'buat-keystore'
     runs-on: ubuntu-latest
@@ -49,7 +48,6 @@ jobs:
           path: secrets-untuk-github.txt
           retention-days: 1
 
-  # ------------------------------------------------------------------
   android:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.aksi != 'buat-keystore'
     runs-on: ubuntu-latest
@@ -74,13 +72,41 @@ jobs:
         with:
           gradle-version: 8.10.2
 
-      - name: Pasang google-services.json dari secret (jika ada)
+      - name: Pasang google-services.json dari secret
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
           if [ -n "$GSJ" ]; then echo "$GSJ" | base64 -d > app/google-services.json; fi
 
-      - name: Siapkan keystore (mode release)
+      - name: Siapkan keystore
         if: env.MODE == 'release'
         env:
           KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/rq.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/rq.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: Build debug
+        if: env.MODE == 'debug'
+        run: gradle assembleDebug --no-daemon
+
+      - name: Build release
+        if: env.MODE == 'release'
+        run: gradle assembleRelease --no-daemon
+
+      - name: Upload APK debug
+        if: env.MODE == 'debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewardquest-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload APK release
+        if: env.MODE == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rewardquest-release-apk
+          path: app/build/outputs/apk/release/*.apk
