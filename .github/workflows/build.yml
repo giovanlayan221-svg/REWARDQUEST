@@ -1,0 +1,75 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      aksi:
+        description: "Pilih aksi"
+        type: choice
+        default: debug
+        options:
+          - debug
+          - buat-keystore
+          - release
+
+jobs:
+  # ------------------------------------------------------------------
+  keystore:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.aksi == 'buat-keystore'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Buat keystore dan catatan secrets
+        run: |
+          PW=$(openssl rand -hex 16)
+          keytool -genkeypair -v -keystore rq.jks -alias rewardquest \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PW" -keypass "$PW" \
+            -dname "CN=RewardQuest, O=RewardQuest, C=ID"
+          {
+            echo "KEYSTORE_PASSWORD=$PW"
+            echo "KEY_PASSWORD=$PW"
+            echo "KEY_ALIAS=rewardquest"
+            echo "KEYSTORE_BASE64=$(base64 -w0 rq.jks)"
+            echo ""
+            echo "# Sidik jari untuk Firebase (daftarkan SHA-1 dan SHA-256 ini di app Android Firebase):"
+            keytool -list -v -keystore rq.jks -alias rewardquest -storepass "$PW" | grep -E "SHA1|SHA256"
+          } > secrets-untuk-github.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: secrets-untuk-github
+          path: secrets-untuk-github.txt
+          retention-days: 1
+
+  # ------------------------------------------------------------------
+  android:
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.aksi != 'buat-keystore'
+    runs-on: ubuntu-latest
+    env:
+      MODE: ${{ github.event.inputs.aksi || 'debug' }}
+      FACEBOOK_APP_ID: ${{ secrets.FACEBOOK_APP_ID }}
+      FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak proyek dari ZIP (jika ada)
+        run: |
+          if [ -f rewardquest-android.zip ]; then unzip -oq rewardquest-android.zip; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.1
