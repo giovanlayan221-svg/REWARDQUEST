@@ -25,9 +25,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ekstrak proyek dari ZIP (jika ada)
+      - name: Siapkan proyek (ekstrak ZIP otomatis)
         run: |
-          if [ -f rewardquest-android.zip ]; then unzip -oq rewardquest-android.zip; fi
+          echo "Isi repo:"; ls -la
+          find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | while read -r z; do
+            echo "Ekstrak $z"; unzip -oq "$z"
+          done
+          if [ ! -f settings.gradle.kts ]; then
+            f=$(find . -maxdepth 3 -name settings.gradle.kts -not -path './.git/*' | head -n 1)
+            if [ -n "$f" ]; then cp -a "$(dirname "$f")"/. .; fi
+          fi
+          if [ ! -f settings.gradle.kts ]; then
+            echo "::error::Proyek Android tidak ditemukan di repo. Upload rewardquest-android.zip ke root repo."
+            exit 1
+          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -73,9 +84,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ekstrak proyek dari ZIP (jika ada)
+      - name: Siapkan proyek (ekstrak ZIP otomatis)
         run: |
-          if [ -f rewardquest-android.zip ]; then unzip -oq rewardquest-android.zip; fi
+          echo "Isi repo:"; ls -la
+          find . -maxdepth 2 -name '*.zip' -not -path './.git/*' | while read -r z; do
+            echo "Ekstrak $z"; unzip -oq "$z"
+          done
+          if [ ! -f firebase.json ]; then
+            f=$(find . -maxdepth 3 -name firebase.json -not -path './.git/*' | head -n 1)
+            if [ -n "$f" ]; then cp -a "$(dirname "$f")"/. .; fi
+          fi
+          if [ ! -d tests ]; then
+            echo "::error::Folder tests tidak ditemukan. Upload rewardquest-android.zip ke root repo."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v4
         with:
