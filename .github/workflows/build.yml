@@ -61,7 +61,14 @@ jobs:
 
       - name: Ekstrak proyek dari ZIP (jika ada)
         run: |
-          if [ -f rewardquest-android.zip ]; then unzip -oq rewardquest-android.zip; fi
+          Z=$(find . -maxdepth 3 -iname 'rewardquest*.zip' | head -1)
+          echo "ZIP ditemukan: ${Z:-tidak ada}"
+          if [ -n "$Z" ]; then unzip -oq "$Z"; fi
+          if [ ! -f settings.gradle.kts ]; then
+            echo "settings.gradle.kts tidak ada. Isi repo:"
+            ls -la
+            exit 1
+          fi
 
       - uses: actions/setup-java@v4
         with:
