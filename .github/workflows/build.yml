@@ -61,7 +61,7 @@ jobs:
 
       - name: Ekstrak proyek dari ZIP (jika ada)
         run: |
-          Z=$(find . -maxdepth 3 -iname 'rewardquest*.zip' | head -1)
+          Z=$(find . -maxdepth 3 -iname '*android*.zip' | head -1)
           echo "ZIP ditemukan: ${Z:-tidak ada}"
           if [ -n "$Z" ]; then unzip -oq "$Z"; fi
           if [ ! -f settings.gradle.kts ]; then
