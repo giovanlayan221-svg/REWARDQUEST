@@ -72,4 +72,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.1
+          gradle-version: 8.10.2
+
+      - name: Pasang google-services.json dari secret (jika ada)
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GSJ" ]; then echo "$GSJ" | base64 -d > app/google-services.json; fi
+
+      - name: Siapkan keystore (mode release)
+        if: env.MODE == 'release'
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
